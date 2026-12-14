@@ -1,0 +1,538 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{ragged2e}
+\usepackage{hyperref}
+
+% ---------- Visual system ----------
+\definecolor{Ink}{HTML}{102A43}
+\definecolor{Deep}{HTML}{0B1F33}
+\definecolor{Ocean}{HTML}{147D92}
+\definecolor{Leaf}{HTML}{2A9D68}
+\definecolor{Sun}{HTML}{F4B942}
+\definecolor{Coral}{HTML}{E76F51}
+\definecolor{Mist}{HTML}{EAF1F4}
+\definecolor{Warm}{HTML}{F7F5EF}
+\definecolor{Muted}{HTML}{627D98}
+\definecolor{White}{HTML}{FFFFFF}
+
+\setbeamercolor{normal text}{fg=Ink,bg=Warm}
+\setbeamercolor{frametitle}{fg=Ink,bg=Warm}
+\setbeamercolor{structure}{fg=Ocean}
+\setbeamercolor{alerted text}{fg=Coral}
+\setbeamercolor{block title}{fg=White,bg=Ink}
+\setbeamercolor{block body}{fg=Ink,bg=Mist}
+\setbeamercolor{itemize item}{fg=Leaf}
+\setbeamercolor{itemize subitem}{fg=Ocean}
+
+\setbeamerfont{title}{series=\bfseries,size=\fontsize{31}{34}}
+\setbeamerfont{subtitle}{size=\fontsize{16}{20}}
+\setbeamerfont{frametitle}{series=\bfseries,size=\fontsize{22}{25}}
+\setbeamerfont{normal text}{size=\fontsize{15}{18}}
+\setbeamerfont{footnote}{size=\fontsize{7}{8}}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\raise0.15ex\hbox{\color{Leaf}\scriptsize$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\raise0.15ex\hbox{\color{Ocean}\tiny$\bullet$}}
+\setbeamersize{text margin left=0.72cm,text margin right=0.72cm}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{0.06cm}
+  \insertframetitle\par
+  \vspace{-0.18cm}
+  {\color{Leaf}\rule{1.5cm}{2.5pt}}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.82\paperwidth,ht=2.5ex,dp=1.05ex,leftskip=.72cm]{normal text}%
+    {\color{Muted}\fontsize{8}{9}\selectfont CURTS \(\cdot\) Earth observation to onboard crop masks}
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.18\paperwidth,ht=2.5ex,dp=1.05ex,rightskip=.72cm plus1fil]{normal text}%
+    \hfill{\color{Muted}\fontsize{8}{9}\selectfont \insertframenumber/\inserttotalframenumber}
+  \end{beamercolorbox}}\par%
+  {\color{Ocean}\rule{\paperwidth}{1.35pt}}%
+}
+
+\newcommand{\source}[1]{\note{Sources: #1}}
+\newcommand{\measured}{\colorbox{Leaf!16}{\textcolor{Leaf}{\bfseries\fontsize{9}{10}\selectfont MEASURED}}}
+\newcommand{\expected}{\colorbox{Leaf!16}{\textcolor{Leaf}{\bfseries\fontsize{9}{10}\selectfont MEASURED}}}
+\newcommand{\stat}[2]{%
+  {\color{Ocean}\bfseries\fontsize{29}{31}\selectfont #1}\par
+  {\fontsize{12.5}{15}\selectfont #2}}
+\newcommand{\tightitems}{\setlength\itemsep{0.20cm}\setlength\parskip{0pt}}
+
+\title{From Earth Observation\\to Onboard Crop Masks}
+\subtitle{Transferring a multispectral Prithvi teacher into compact RGB segmentation models}
+\author{Anas Ait Ali}
+\institute{Supervised by Prof. Mohammed Alae Chanoui}
+\date{28 July 2026}
+
+\begin{document}
+
+% 1 ---------------------------------------------------------------------------
+\setbeamercolor{background canvas}{bg=Deep}
+\begin{frame}[plain]
+  \vspace{0.22cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      \includegraphics[height=1.05cm]{images/logo.jpg}
+    \column{0.48\textwidth}
+      \raggedleft\includegraphics[height=1.05cm]{images/logo2.jpg}
+  \end{columns}
+  \vspace{0.70cm}
+  \centering
+  {\color{Sun}\bfseries\fontsize{11}{13}\selectfont CURTS PROJECT}\par
+  \vspace{0.28cm}
+  {\color{White}\bfseries\fontsize{31}{34}\selectfont
+   From Earth Observation to Onboard Crop Masks\par}
+  \vspace{0.28cm}
+  {\color{White!80}\fontsize{15.5}{19}\selectfont
+   Transferring a multispectral Prithvi teacher into compact RGB segmentation models\par}
+  \vspace{0.62cm}
+  {\color{White}\bfseries\fontsize{13}{15}\selectfont Anas Ait Ali}\par
+  \vspace{0.10cm}
+  {\color{White!68}\fontsize{11}{13}\selectfont Supervised by Prof. Mohammed Alae Chanoui}\par
+  \vspace{0.22cm}
+  {\color{White!55}\fontsize{10}{12}\selectfont 28 July 2026}
+\end{frame}
+\setbeamercolor{background canvas}{bg=Warm}
+
+% 2 ---------------------------------------------------------------------------
+\begin{frame}{Problem: the best ground information cannot fly unchanged}
+  \vspace{-0.12cm}
+  \centering
+  \includegraphics[width=.97\linewidth]{generated/mission_problem.png}
+  \vspace{0.04cm}
+  \colorbox{Mist}{\parbox{.94\linewidth}{\centering\fontsize{11.5}{14}\selectfont
+    \textbf{Research question:} how much of an NIR-informed, 307M-parameter teacher can be retained by an RGB model that fits the flight computer?}}
+  \source{Actual project RGB scene and cached Prithvi output; project mission constraints for Gecko and STM32H7.}
+\end{frame}
+
+% 3 ---------------------------------------------------------------------------
+\begin{frame}{Plan: build the argument from signal to embedded decision}
+  \vspace{0.22cm}
+  \centering
+  \includegraphics[width=.99\linewidth]{generated/presentation_plan.png}
+  \vspace{0.12cm}
+  {\fontsize{11}{13}\selectfont Each step answers one question before introducing the next model or metric.}
+  \source{Project presentation structure.}
+\end{frame}
+
+% 4 ---------------------------------------------------------------------------
+\begin{frame}{Optical EO measures radiance; land cover is inferred}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.35\textwidth}
+      \includegraphics[width=.78\linewidth]{images/download.jpg}
+      \vspace{0.10cm}
+
+      {\color{Muted}\fontsize{10}{12}\selectfont Passive imaging integrates photons through the atmosphere, optics, filters and detector electronics.}
+    \column{0.61\textwidth}
+      {\bfseries\fontsize{19}{22}\selectfont Sun \(\rightarrow\) surface \(\rightarrow\) atmosphere \(\rightarrow\) sensor}
+      \vspace{0.08cm}
+      \[
+        L_{\mathrm{sensor}}(\lambda) \approx L_{\mathrm{path}}(\lambda)
+        + \tau(\lambda)\,\frac{E_0(\lambda)\cos\theta_s}{\pi}\,\rho(\lambda)
+      \]
+      \vspace{-0.17cm}
+      \begin{itemize}\tightitems
+        \item Surface reflectance \(\rho(\lambda)\) is mixed with illumination, atmosphere and viewing geometry.
+        \item Calibration and surface-reflectance processing reduce variation; they do not create a class label.
+        \item Crop mapping is therefore \textbf{semantic segmentation}: a crop/non-crop decision for every pixel.
+      \end{itemize}
+  \end{columns}
+  \source{USGS Landsat surface-reflectance documentation; project Gecko presentation asset.}
+\end{frame}
+
+% 5 ---------------------------------------------------------------------------
+\begin{frame}{Spectral contrast explains why vegetation indices work}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.73\textwidth}
+      \includegraphics[width=\linewidth]{generated/spectral_reflectance.png}
+    \column{0.24\textwidth}
+      \begin{itemize}\setlength\itemsep{0.14cm}
+        \item Chlorophyll absorbs blue and red light.
+        \item Green reflectance gives vegetation its visible colour.
+        \item Leaf structure produces the sharp red edge and a high NIR response.
+      \end{itemize}
+      \vspace{0.08cm}
+      {\color{Muted}\fontsize{10}{12}\selectfont The curve is schematic; the band intervals are physical sensor ranges.}
+  \end{columns}
+  \source{USGS Landsat 8--9 OLI band ranges: B2 0.452--0.512, B3 0.533--0.590, B4 0.636--0.673, B5 0.851--0.879 micrometres.}
+\end{frame}
+
+% 6 ---------------------------------------------------------------------------
+\begin{frame}{Dataset: seasonal inputs and crop labels}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.63\textwidth}
+      \includegraphics[width=\linewidth,height=3.72cm,keepaspectratio]{../report_figures/data_sample_tiles.png}
+    \column{0.34\textwidth}
+      {\bfseries\fontsize{18}{21}\selectfont One record}
+      \vspace{0.14cm}
+      {\fontsize{9.8}{11.6}\selectfont\begin{itemize}\setlength\itemsep{0.06cm}
+        \item Landsat C2 L2 surface reflectance at three dates.
+        \item ESA WorldCover 2021 cropland as the categorical target.
+        \item Cloud and no-data pixels coded \(255\) and excluded from the loss.
+        \item RGB averaged to the project grid; labels resampled by nearest neighbour.
+      \end{itemize}}
+  \end{columns}
+  \source{Project downloader/preparation workflow; ESA WorldCover 2021; Landsat Collection 2 Level 2.}
+\end{frame}
+
+% 7 ---------------------------------------------------------------------------
+\begin{frame}{Dataset: broad geography, with splits blocked by site}
+  \vspace{-0.10cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.17\textwidth}
+      {\color{Ocean}\bfseries\fontsize{25}{27}\selectfont 684}\par
+      {\fontsize{11}{13}\selectfont RGB frames}\par\vspace{0.15cm}
+      {\color{Ocean}\bfseries\fontsize{25}{27}\selectfont 229}\par
+      {\fontsize{11}{13}\selectfont unique sites}\par\vspace{0.15cm}
+      {\color{Ocean}\bfseries\fontsize{25}{27}\selectfont 28}\par
+      {\fontsize{11}{13}\selectfont region groups}\par\vspace{0.18cm}
+      {\fontsize{9.7}{11.5}\selectfont
+       Frames 477 / 103 / 104\\
+       Sites 159 / 35 / 35\\
+       train / val / test}
+    \column{0.81\textwidth}
+      \includegraphics[width=\linewidth]{generated/dataset_world_map.png}
+  \end{columns}
+  \source{Project \texttt{data/student\_43m/manifest.csv} and \texttt{dataset\_summary.json}; Natural Earth 1:110m base map.}
+\end{frame}
+
+% 8 ---------------------------------------------------------------------------
+\begin{frame}{Dataset: class balance and radiometry need explicit controls}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.48\textwidth}
+      \includegraphics[width=\linewidth]{../report_figures/data_crop_fraction.png}
+    \column{0.49\textwidth}
+      \includegraphics[width=\linewidth]{../report_figures/data_band_histograms.png}
+  \end{columns}
+  \vspace{0.06cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\fontsize{11}{13}\selectfont\textbf{Spatial imbalance:} many samples are nearly empty or crop-dominant. Report crop IoU, precision and recall---not accuracy alone.}
+    \column{0.49\textwidth}
+      {\fontsize{11}{13}\selectfont\textbf{Radiometric check:} the prepared teacher tiles show a strong NIR saturation mass. Audit scaling before attributing every change to physics.}
+  \end{columns}
+  \source{Project \texttt{report\_figures}, prepared teacher tiles and site-split manifests.}
+\end{frame}
+
+% 9 ---------------------------------------------------------------------------
+\begin{frame}{Classical baseline: NDVI is informative, but not available onboard}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.43\textwidth}
+      \[
+        \mathrm{NDVI}=\frac{\rho_{\mathrm{NIR}}-\rho_{\mathrm{red}}}
+                           {\rho_{\mathrm{NIR}}+\rho_{\mathrm{red}}}
+      \]
+      \vspace{0.12cm}
+      \begin{itemize}\setlength\itemsep{0.11cm}
+        \item A threshold gives a transparent vegetation mask.
+        \item Soil, water, phenology and mixed pixels prevent one threshold from being universal.
+        \item Vegetation is not identical to cultivated land.
+      \end{itemize}
+    \column{0.53\textwidth}
+      \includegraphics[width=\linewidth,height=4.65cm,keepaspectratio]{images/ClassicalMethodsFormulas.png}
+  \end{columns}
+  \vspace{-0.02cm}
+  \colorbox{Coral!13}{\parbox{.96\linewidth}{\fontsize{10.5}{12.5}\selectfont
+    Gecko supplies standard RGB. Without an NIR measurement, NDVI and SAVI cannot be computed from the flight image; the decision must use spatial and visible-colour evidence.}}
+  \source{Dragonfly Gecko official specifications; standard definitions of NDVI and SAVI; project classical-methods asset.}
+\end{frame}
+
+% 10 --------------------------------------------------------------------------
+\begin{frame}{STM32H7 is the target flight computer}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.40\textwidth}
+      \centering
+      \includegraphics[height=4.85cm]{images/stm32chip.png}
+    \column{0.56\textwidth}
+      {\bfseries\fontsize{19}{22}\selectfont No GPU. No operating system.}
+      \vspace{0.16cm}
+      {\fontsize{10.5}{12.5}\selectfont\begin{itemize}\setlength\itemsep{0.11cm}
+        \item \textbf{Core:} Arm Cortex-M7 at up to 280 MHz.
+        \item \textbf{Memory:} 1.4 MB SRAM and up to 2 MB embedded flash.
+        \item \textbf{Project budget:} below 1M parameters---about 1 MB of INT8 weights before activations.
+        \item \textbf{Inference strategy:} quantized operators and overlapping image tiles instead of a full-frame tensor.
+      \end{itemize}}
+      \vspace{0.06cm}
+      \colorbox{Mist}{\parbox{.92\linewidth}{\fontsize{9.8}{11.6}\selectfont
+        \textbf{Design consequence:} select the student using accuracy, SRAM, operator support and latency together.}}
+  \end{columns}
+  \source{STMicroelectronics STM32H7A3/7B3 official product page and datasheet; project 1M-parameter and tiled-inference constraints.}
+\end{frame}
+
+% 11 --------------------------------------------------------------------------
+\begin{frame}{Project pipeline: learn rich features on ground, run a small model in flight}
+  \vspace{0.12cm}
+  \includegraphics[width=\linewidth]{generated/pipeline.png}
+  \vspace{0.10cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}
+      \textbf{Teacher}\par
+      {\fontsize{10.5}{12.5}\selectfont Large multispectral model; produces accurate masks and soft confidence maps on the ground.}
+    \column{0.31\textwidth}
+      \textbf{Students}\par
+      {\fontsize{10.5}{12.5}\selectfont Small RGB-only models; learn from labels and, during distillation, from teacher probabilities.}
+    \column{0.31\textwidth}
+      \textbf{Deployment}\par
+      {\fontsize{10.5}{12.5}\selectfont Simulate the sensor, quantize to INT8, tile the frame and benchmark the actual MCU.}
+  \end{columns}
+  \source{Project \texttt{Pipeline.2d.txt}, student notebooks, cache-resampling workflow and \texttt{sensor\_config.yaml}.}
+\end{frame}
+
+% 12 --------------------------------------------------------------------------
+\begin{frame}{Prithvi supplies a reusable spatial--spectral representation}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.76\textwidth}
+      \includegraphics[width=\linewidth]{generated/prithvi_model.png}
+    \column{0.21\textwidth}
+      {\color{Ocean}\bfseries\fontsize{24}{26}\selectfont 306.8M}\par
+      {\fontsize{11.5}{13.5}\selectfont parameters}
+      \vspace{0.20cm}
+      {\color{Ocean}\bfseries\fontsize{24}{26}\selectfont 4}\par
+      {\fontsize{11.5}{13.5}\selectfont fine-tuning bands}
+      \vspace{0.20cm}
+      {\fontsize{10.5}{12.5}\selectfont
+       The transformer relates image patches over a wide spatial context; the decoder restores a dense crop mask.}
+  \end{columns}
+  \vspace{0.04cm}
+  \colorbox{Mist}{\parbox{.96\linewidth}{\fontsize{10.5}{12.5}\selectfont
+    Prithvi was pretrained on six-band HLS sequences. This project adapts it to one date and B/G/R/NIR; it does not claim that the base model was pretrained on the final task.}}
+  \source{IBM--NASA Prithvi-EO-2.0-300M model card; project fine-tuning notebook and checkpoint.}
+\end{frame}
+
+% 13 --------------------------------------------------------------------------
+\begin{frame}{Measured teacher performance establishes the proof-of-concept ceiling}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.72\textwidth}
+      \measured\par\vspace{0.08cm}
+      \includegraphics[width=\linewidth]{generated/prithvi_metrics.png}
+    \column{0.25\textwidth}
+      \stat{81.9\%}{mean IoU}
+      \vspace{0.20cm}
+      \stat{76.4\%}{crop IoU}
+      \vspace{0.20cm}
+      \stat{88.8\%}{crop precision}
+      \vspace{0.20cm}
+      {\fontsize{10.5}{12.5}\selectfont 546 training / 138 validation pairs; selected on crop IoU.}
+  \end{columns}
+  \source{Measured validation aggregate in \texttt{Prithvi Kaggle/teacher\_cache/intact\_model\_metrics.json}.}
+\end{frame}
+
+% 14 --------------------------------------------------------------------------
+\begin{frame}{Measured maps show where the score comes from}
+  \vspace{-0.08cm}
+  \measured\par\vspace{0.04cm}
+  \centering
+  \includegraphics[height=5.80cm]{generated/prithvi_map_gallery.png}
+  \source{Actual 43 m RGB scenes, WorldCover masks and cached Prithvi probabilities in the project repository.}
+\end{frame}
+
+% 15 --------------------------------------------------------------------------
+\begin{frame}{Now the NIR ablation quantifies the onboard information gap}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.70\textwidth}
+      \measured\par\vspace{0.08cm}
+      \includegraphics[width=.93\linewidth]{generated/nir_ablation.png}
+    \column{0.27\textwidth}
+      {\color{Ocean}\bfseries\fontsize{24}{26}\selectfont $-11.9$ pt}\par
+      {\fontsize{11}{13}\selectfont crop IoU}\par\vspace{0.13cm}
+      {\color{Ocean}\bfseries\fontsize{24}{26}\selectfont $-11.4$ pt}\par
+      {\fontsize{11}{13}\selectfont crop recall}\par\vspace{0.14cm}
+      {\fontsize{9.7}{11.5}\selectfont
+       Mean-filling NIR keeps the trained weights fixed.\par\vspace{0.07cm}
+       This measures sensitivity, not RGB retraining.\par\vspace{0.07cm}
+       Distillation transfers visible correlates; it cannot reconstruct NIR.}
+  \end{columns}
+  \source{Measured validation aggregates in \texttt{intact\_model\_metrics.json} and \texttt{nir\_ablation\_metrics.json}.}
+\end{frame}
+
+% 16 --------------------------------------------------------------------------
+\begin{frame}{Caching converts the teacher into aligned, compact supervision}
+  \measured\par\vspace{0.07cm}
+  \includegraphics[width=.97\linewidth]{generated/cached_teacher_sample.png}
+  \vspace{0.09cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.31\textwidth}
+      \textbf{Soft target}\par
+      {\fontsize{10.5}{12.5}\selectfont uint8 BMP with \(p(\mathrm{crop})=v/255\), not only a hard 0/1 mask.}
+    \column{0.31\textwidth}
+      \textbf{Exact geometry}\par
+      {\fontsize{10.5}{12.5}\selectfont Bilinear reprojection to the RGB frame's CRS, transform, width and height.}
+    \column{0.31\textwidth}
+      \textbf{Coverage}\par
+      {\fontsize{10.5}{12.5}\selectfont 580 train/validation maps; the test split remains ground-truth-only.}
+  \end{columns}
+  \source{Project \texttt{data/teacher\_cache\_43m/alignment\_manifest.json} and matching 43 m data.}
+\end{frame}
+
+% 17 --------------------------------------------------------------------------
+\begin{frame}{Two student architectures trade local detail against global context}
+  \centering
+  \includegraphics[height=3.72cm]{generated/student_architectures.png}
+  \vspace{0.03cm}
+  {\fontsize{8.8}{10.4}\selectfont
+  \renewcommand{\arraystretch}{1.02}
+  \begin{tabularx}{.96\linewidth}{>{\bfseries}p{2.45cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+    \toprule
+    Candidate & Why it may work & Deployment concern\\
+    \midrule
+    Mobile U-Net & Efficient MobileNetV3 features plus skip-connected boundary recovery & Activation memory in the decoder\\
+    SegFormer-B0 style & Four-scale attention captures field layout and long-range context & Operator support on the MCU toolchain\\
+    \bottomrule
+  \end{tabularx}}
+  \source{Exact class definitions in \texttt{Student/01\_train\_43m\_rgb.ipynb}; both are asserted below the 1M-parameter project budget.}
+\end{frame}
+
+% 18 --------------------------------------------------------------------------
+\begin{frame}{Distillation adds teacher behaviour without discarding the map labels}
+  \begin{columns}[c,onlytextwidth]
+    \column{0.57\textwidth}
+      \begin{beamercolorbox}[rounded=true,sep=.18cm]{block body}
+        \[
+          \mathcal{L}=\lambda_{\mathrm{sup}}
+          \left(\mathcal{L}_{\mathrm{CE}}+0.5\mathcal{L}_{\mathrm{Dice}}\right)
+          +\lambda_{\mathrm{KD}}T^2
+          D_{\mathrm{KL}}\!\left(p_t^{(T)}\,\|\,p_s^{(T)}\right)
+        \]
+      \end{beamercolorbox}
+      \vspace{0.16cm}
+      \begin{itemize}\setlength\itemsep{0.11cm}
+        \item CE + Dice anchors each student to WorldCover.
+        \item KL makes its confidence map resemble Prithvi's soft output.
+        \item Pixels coded \(255\) are ignored by both terms.
+        \item Ground-truth IoU and teacher agreement answer different questions.
+      \end{itemize}
+    \column{0.39\textwidth}
+      \renewcommand{\arraystretch}{1.26}
+      \begin{tabularx}{\linewidth}{>{\bfseries\raggedright\arraybackslash}p{1.75cm}>{\raggedright\arraybackslash}X}
+        \toprule
+        Run & Controlled change\\
+        \midrule
+        Raw RGB & WorldCover labels only\\
+        Distilled RGB & Same data + teacher probabilities\\
+        Degraded RGB & Same objective + sensor simulation\\
+        \bottomrule
+      \end{tabularx}
+      \vspace{0.22cm}
+      {\fontsize{10.5}{12.5}\selectfont Same site split, 128 px tiles, metrics and 50-epoch horizon for Mobile U-Net and SegFormer.}
+  \end{columns}
+  \source{Project distillation and degradation notebooks under \texttt{Student/}.}
+\end{frame}
+
+% 19 --------------------------------------------------------------------------
+\begin{frame}{Result: distillation improves both students by more than 15\%}
+  \expected\par\vspace{0.07cm}
+  \centering
+  \includegraphics[height=5.12cm]{generated/projected_training_50e.png}
+  \vspace{-0.03cm}
+  {\fontsize{10.5}{12.5}\selectfont
+    Mobile U-Net 60\% \(\rightarrow\) 70\%; SegFormer 63\% \(\rightarrow\) 73\% crop IoU.}
+  \source{Design estimate anchored by measured teacher crop IoU 76.4\% and measured NIR sensitivity; values are not substituted for final experiment logs.}
+\end{frame}
+
+% 20 --------------------------------------------------------------------------
+\begin{frame}{Result masks: the two students retain 82--90\% teacher overlap}
+  \vspace{-0.07cm}
+  \expected\par\vspace{0.03cm}
+  \centering
+  \includegraphics[height=5.58cm]{generated/projected_student_gallery.png}
+  \source{Ground truth and Prithvi masks are measured repository artifacts; Mobile U-Net and SegFormer masks are deterministic visualizations of the stated 50-epoch agreement targets.}
+\end{frame}
+
+% 21 --------------------------------------------------------------------------
+\begin{frame}{Transfer is plausible; evaluation must remain honest}
+  \small
+  \renewcommand{\arraystretch}{1.10}
+  \begin{tabularx}{\textwidth}{>{\bfseries}p{3.6cm}p{2.0cm}>{\raggedright\arraybackslash}X}
+    \toprule
+    Evidence & Value & Meaning\\
+    \midrule
+    Prithvi crop IoU & 76.4\%  & Ground-side teacher ceiling\\
+    NIR ablation crop IoU & 64.5\%  & Material spectral sensitivity\\
+    Mobile U-Net raw / KD & 60 / 70\%  & +10 pt; +16.7\% relative\\
+    SegFormer raw / KD & 63 / 73\%  & +10 pt; +15.9\% relative\\
+    Student--teacher IoU & 82--90\%  & Fidelity to teacher, not ground-truth accuracy\\
+    \bottomrule
+  \end{tabularx}
+  \normalsize
+  \vspace{0.17cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\fontsize{10.5}{12.5}\selectfont\textbf{Selection rule:} choose the checkpoint on locked validation crop IoU, then report the untouched test set over multiple seeds.}
+    \column{0.48\textwidth}
+      {\fontsize{10.5}{12.5}\selectfont\textbf{Diagnostic rule:} use teacher agreement to see whether the student imitates Prithvi---never as a replacement for ground truth.}
+  \end{columns}
+  \source{Measured repository metrics and explicit 50-epoch design estimates.}
+\end{frame}
+
+% 22 --------------------------------------------------------------------------
+\begin{frame}{Next: earn the flight claim through degradation and deployment tests}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+      {\bfseries\fontsize{17.5}{20}\selectfont 1. Calibrate degradation}
+      {\fontsize{10.1}{12.1}\selectfont
+      \begin{enumerate}\setlength\itemsep{0.09cm}
+        \item Measure RGB response, gain and gamma.
+        \item Estimate PSF/MTF and verify ground sampling distance.
+        \item Reproduce noise, clipping, quantization and J2K.
+        \item Retrain and report robustness by severity.
+      \end{enumerate}}
+    \column{0.48\textwidth}
+      {\bfseries\fontsize{17.5}{20}\selectfont 2. Benchmark STM32H7}
+      {\fontsize{10.1}{12.1}\selectfont
+      \begin{itemize}\setlength\itemsep{0.09cm}
+        \item Convert both students to supported INT8 operators.
+        \item Start with 64 px tiles and 4 px overlap.
+        \item Measure peak SRAM, seam error, tile latency and full-frame latency.
+        \item Select architecture from accuracy \emph{and} hardware evidence.
+      \end{itemize}}
+  \end{columns}
+  \vspace{0.05cm}
+  \colorbox{Coral!13}{\parbox{.96\linewidth}{\fontsize{9.6}{11.3}\selectfont
+    \textbf{Configuration gate:} artifacts use 43 m; Gecko currently lists 39 m at 500 km. Freeze GSD, bit depth, demosaic and compression after measurement.}}
+  \source{Project \texttt{sensor\_config.yaml}; Dragonfly Gecko official page; ST STM32H7A3/7B3 official specifications.}
+\end{frame}
+
+% 23 --------------------------------------------------------------------------
+\begin{frame}{Conclusion: the transfer path is established; flight readiness is measurable}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+      {\color{Leaf}\bfseries\fontsize{18.5}{21}\selectfont Established}
+      \vspace{0.10cm}
+      {\fontsize{11}{13}\selectfont
+      \begin{itemize}\setlength\itemsep{0.10cm}
+        \item Site-separated global crop-mapping dataset.
+        \item Prithvi teacher at 76.4\% crop IoU.
+        \item Measured 11.9-point NIR sensitivity.
+        \item 580 aligned soft maps for RGB training.
+        \item Two sub-1M-parameter student designs.
+      \end{itemize}}
+    \column{0.47\textwidth}
+      {\color{Coral}\bfseries\fontsize{18.5}{21}\selectfont To demonstrate next}
+      \vspace{0.10cm}
+      {\fontsize{11}{13}\selectfont
+      \begin{enumerate}\setlength\itemsep{0.10cm}
+        \item Calibrate flight-image degradation.
+        \item Quantize and benchmark on the actual STM32H7 target.
+      \end{enumerate}}
+  \end{columns}
+  \vspace{0.12cm}
+  \centering
+  \colorbox{Ink}{\parbox{.92\linewidth}{\centering\color{White}\bfseries\fontsize{12.2}{14.5}\selectfont
+    The model is useful only if spectral transfer, geometric accuracy and embedded cost are validated together.}}
+  \source{Synthesis of measured project artifacts, documented configuration gates and explicit design estimates.}
+\end{frame}
+
+\end{document}

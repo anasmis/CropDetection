@@ -1,0 +1,29 @@
+{
+  "bands": [
+    "blue",
+    "green",
+    "red",
+    "nir08"
+  ],
+  "prithvi_bands": [
+    "B02",
+    "B03",
+    "B04",
+    "B05"
+  ],
+  "in_chans": 4,
+  "sites_train": 183,
+  "sites_val": 46,
+  "pairs_train": 546,
+  "pairs_val": 138,
+  "tiles_train": 50843,
+  "tiles_val": 13414,
+  "mean_tile_crop_frac_train": 0.3765,
+  "mean_tile_crop_frac_val": 0.3344,
+  "frame_shape": [
+    1560,
+    2936
+  ],
+  "tile_px": 224,
+  "preloaded": false
+}

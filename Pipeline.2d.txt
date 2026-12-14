@@ -1,0 +1,106 @@
+direction: right
+
+# ---------- Style classes ----------
+classes: {
+  data: {
+    shape: cylinder
+    style.fill: "#E8F0FE"
+    style.stroke: "#4285F4"
+  }
+  process: {
+    shape: rectangle
+    style.fill: "#FFF3E0"
+    style.stroke: "#FB8C00"
+    style.border-radius: 6
+  }
+  model: {
+    shape: hexagon
+    style.fill: "#E8F5E9"
+    style.stroke: "#43A047"
+  }
+  synthetic: {
+    shape: rectangle
+    style.fill: "#F3E5F5"
+    style.stroke: "#8E24AA"
+    style.border-radius: 6
+  }
+  analysis: {
+    shape: diamond
+    style.fill: "#FCE4EC"
+    style.stroke: "#D81B60"
+  }
+}
+
+title: |md
+  # CubeSat Crop Detection Pipeline
+  Prithvi-EO-2.0 distillation to onboard mobile segmentation (Gecko imager)
+| {
+  near: top-center
+  style.font-size: 22
+}
+
+# ---------- Stage 1: Data acquisition ----------
+stage1: "1. Data Acquisition" {
+  style.fill: transparent
+  style.stroke: "#9E9E9E"
+  style.stroke-dash: 3
+
+  landsat: "Landsat imagery\n30 m GSD" {class: data}
+  worldcover: "ESA WorldCover 2021\ncrop mask, 10 m GSD" {class: data}
+  raw_dataset: "Raw aligned dataset\n(Landsat + crop mask)" {class: data}
+
+  landsat -> raw_dataset
+  worldcover -> raw_dataset: "reproject / align"
+}
+
+# ---------- Stage 2: Preprocessing + Prithvi fine-tuning ----------
+stage2: "2. Preprocessing & Prithvi Fine-tuning" {
+  style.fill: transparent
+  style.stroke: "#9E9E9E"
+  style.stroke-dash: 3
+
+  resample: "Resample to Gecko\ntarget resolution / dims" {class: process}
+  prithvi_ft: "Fine-tune Prithvi-EO-2.0-300M\non resampled Landsat + mask" {class: model}
+
+  resample -> prithvi_ft
+}
+
+# ---------- Stage 3: Domain gap bridging ----------
+stage3: "3. Domain Gap Bridging" {
+  style.fill: transparent
+  style.stroke: "#9E9E9E"
+  style.stroke-dash: 3
+
+  diffusion: "Diffusion model\n(RGB bands only)" {class: process}
+  synth_gecko: "Synthetic Gecko-like\nRGB images" {class: synthetic}
+
+  diffusion -> synth_gecko
+}
+
+# ---------- Stage 4: Distillation training + evaluation ----------
+stage4: "4. Knowledge Distillation & Evaluation" {
+  style.fill: transparent
+  style.stroke: "#9E9E9E"
+  style.stroke-dash: 3
+
+  prithvi_infer: "Prithvi inference\n(teacher predictions)" {class: model}
+  paired_rgb: "Equivalent RGB input\nfrom synthetic Gecko images" {class: synthetic}
+
+  mobile_unet: "Mobile U-Net\n(student)" {class: model}
+  segnet: "SegNet\n(student)" {class: model}
+
+  compare: "Comparative analysis\nMobile U-Net vs SegNet" {class: analysis}
+
+  prithvi_infer -> mobile_unet: "pseudo-labels"
+  prithvi_infer -> segnet: "pseudo-labels"
+  paired_rgb -> mobile_unet: "input"
+  paired_rgb -> segnet: "input"
+  mobile_unet -> compare
+  segnet -> compare
+}
+
+# ---------- Cross-stage flow ----------
+stage1.raw_dataset -> stage2.resample
+stage2.resample -> stage3.diffusion: "RGB bands"
+stage2.prithvi_ft -> stage4.prithvi_infer: "fine-tuned weights"
+stage3.synth_gecko -> stage4.paired_rgb

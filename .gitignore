@@ -1,0 +1,44 @@
+# OS / Python / tooling
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+venv/
+.venv/
+
+# Large data, caches and model weights
+data/
+tmp/
+*.zip
+*.rar
+*.pt
+*.pth
+*.ckpt
+Prithvi Kaggle/resolved_checkpoints/
+Prithvi Kaggle/teacher_cache/train/
+Prithvi Kaggle/teacher_cache/val/
+
+# Obsolete code
+Degradation old/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.toc
+*.out
+*.lot
+*.lof
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Presentation render / QA scratch output
+presentation/_rendered*/
+presentation/_qa*/
+
+# University templates
+presentation/Canevas_PFE_MIS.docx
+presentation/Guidelines_Rapport_PFE_MIS.docx

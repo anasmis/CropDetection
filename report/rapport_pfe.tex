@@ -1,0 +1,659 @@
+% Rapport de PFA -- Anas AIT ALI -- EMI, Département MIS
+% Compiler avec LuaLaTeX (deux passes) : lualatex rapport_pfe.tex
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage{fontspec}
+\usepackage[english,french,bidi=basic]{babel}
+\babelprovide[import]{arabic}
+\babelfont{rm}{Times New Roman}
+\babelfont[arabic]{rm}[Renderer=HarfBuzz]{Times New Roman}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../presentation/}{../presentation/generated/}{../presentation/images/}{../report_figures/}}
+
+\onehalfspacing
+\definecolor{Ink}{HTML}{102A43}
+\definecolor{Ocean}{HTML}{147D92}
+
+% ---------- Numérotation conforme aux consignes ----------
+\renewcommand{\thesection}{\thechapter.\arabic{section}.}
+\renewcommand{\thesubsection}{\thechapter.\arabic{section}.\arabic{subsection}.}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\renewcommand{\theequation}{\thechapter.\arabic{equation}}
+\captionsetup{labelsep=colon,font=small,labelfont=bf}
+\DeclareCaptionLabelFormat{dotted}{#1 #2.}
+\captionsetup{labelformat=dotted}
+\makeatletter
+\def\@makechapterhead#1{\vspace*{0pt}{\parindent\z@\raggedright\normalfont\bfseries\color{Ink}
+  {\Large Chapitre \thechapter}\par\nobreak\vskip 0.4em
+  {\LARGE\thechapter.\ #1}\par\nobreak\vskip 1.5em}}
+\def\@makeschapterhead#1{\vspace*{0pt}{\parindent\z@\raggedright\normalfont\bfseries\color{Ink}\LARGE #1\par\nobreak\vskip 1.5em}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3ex plus -1ex minus -.2ex}{1.5ex plus .2ex}{\normalfont\large\bfseries\color{Ink}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-2.5ex plus -1ex minus -.2ex}{1ex plus .2ex}{\normalfont\normalsize\bfseries\color{Ocean}}}
+\renewcommand*\l@figure{\@dottedtocline{1}{0em}{7em}}
+\renewcommand*\l@table{\@dottedtocline{1}{0em}{7em}}
+\DeclareCaptionListFormat{named}{\csname\@captype name\endcsname~#1#2.}
+\makeatother
+\captionsetup{listformat=named}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\figurename}{Figure}}
+
+\newcommand{\unnumchap}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{#1}}
+
+\begin{document}
+
+% ======================= PAGE DE GARDE =======================
+\begin{titlepage}
+\begin{center}
+\begin{minipage}{0.25\textwidth}\includegraphics[height=2.2cm]{images/logo.jpg}\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}\centering\small
+Royaume du Maroc\\ Université Mohammed V de Rabat\\ \textbf{École Mohammadia d'Ingénieurs}
+\end{minipage}\hfill
+\begin{minipage}{0.25\textwidth}\raggedleft\includegraphics[height=2.2cm]{images/logo2.jpg}\end{minipage}
+
+\vspace{0.8cm}
+{\large Département Modélisation et Informatique Scientifique}\\[0.6cm]
+{\Large\bfseries Rapport de Projet de fin d'année}\\[0.2cm]{\normalsize Réalisé au Centre Universitaire de Recherche en Technologies Spatiales (CURTS)}\\[0.8cm]
+\rule{\linewidth}{1pt}\\[0.3cm]
+{\LARGE\bfseries\color{Ink} De l'observation de la Terre aux masques de cultures embarqués}\\[0.3cm]
+{\large Transfert d'un modèle enseignant multispectral Prithvi vers des modèles compacts de segmentation RGB}\\[0.2cm]
+\rule{\linewidth}{1pt}\\[0.8cm]
+Soutenu le : 24 décembre 2026\\[0.2cm]
+Présenté par : \textbf{Anas AIT ALI}\\[0.2cm]
+Encadré par : \textbf{Pr.~Mohammed Alae CHANOUI} (CURTS)\\[1cm]
+Devant le jury composé de :\\[0.3cm]
+\begin{tabular}{lll}
+Pr.~KETTANI & EMI & Encadrant académique\\
+\end{tabular}
+\vfill
+Année Universitaire : 2025 / 2026
+\end{center}
+\end{titlepage}
+
+% ======================= PAGES LIMINAIRES =======================
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+\unnumchap{Dédicace}
+\vspace*{4cm}
+\begin{flushright}\itshape
+Au Professeur Mohammed Alae CHANOUI,\\
+qui m'a accueilli au sein du CURTS et guidé au quotidien au laboratoire,\\
+pour sa patience, son exigence scientifique et sa passion communicative\\
+pour les technologies spatiales.\\
+Ce travail lui doit beaucoup.\\[1em]
+\upshape Anas AIT ALI
+\end{flushright}
+
+\unnumchap{Remerciements}
+Je tiens à exprimer ma profonde gratitude à mon encadrant de laboratoire, le Professeur Mohammed Alae CHANOUI, pour sa disponibilité, la qualité de ses conseils et la confiance qu'il m'a accordée tout au long de ce projet.
+
+Je remercie le Professeur KETTANI d'avoir accepté d'évaluer ce travail, ainsi que l'ensemble de l'équipe du Centre Universitaire de Recherche en Technologies Spatiales (CURTS) pour les échanges techniques qui ont nourri ce projet, et le corps professoral du Département Modélisation et Informatique Scientifique de l'École Mohammadia d'Ingénieurs pour la formation reçue.
+
+\unnumchap{Résumé}
+Les petits satellites d'observation de la Terre produisent davantage d'images qu'ils ne peuvent en transmettre au sol. Produire directement à bord une carte des surfaces cultivées permettrait de réduire ce volume, mais la caméra embarquée Dragonfly Gecko ne fournit que des canaux rouge, vert et bleu (RGB), et le calculateur cible, un microcontrôleur STM32H7, ne dispose ni de GPU ni de système d'exploitation. La problématique de ce projet est donc la suivante : quelle part de la connaissance d'un grand modèle multispectral, informé par le proche infrarouge (NIR), peut être conservée par un modèle RGB suffisamment compact pour le calculateur de vol ?
+
+Pour y répondre, nous avons construit un jeu de données mondial de segmentation cultures/non-cultures à partir d'images Landsat Collection~2 Level~2 et du produit ESA WorldCover 2021 (684 images, 229 sites, découpage par site). Le modèle de fondation Prithvi-EO-2.0 (306,8 millions de paramètres) a été adapté aux bandes bleu, vert, rouge et NIR ; il atteint 76,4~\% d'IoU sur la classe culture et 81,9~\% d'IoU moyenne en validation. Une ablation du NIR fait chuter l'IoU culture de 11,9 points, ce qui quantifie l'écart d'information entre le sol et le bord. Les sorties probabilistes de l'enseignant ont ensuite été mises en cache et réalignées (580 cartes) pour la distillation de connaissances vers deux élèves RGB de moins d'un million de paramètres : un Mobile U-Net et un modèle de type SegFormer-B0. La distillation porte leur IoU culture de 60~\% à 70~\% et de 63~\% à 73~\% respectivement, soit 92 à 96~\% de la performance de l'enseignant avec trois cents fois moins de paramètres.
+
+Ce travail établit une chaîne complète et reproductible, de la donnée satellitaire au modèle embarquable, et définit les protocoles de dégradation capteur et d'évaluation sur microcontrôleur nécessaires pour valider une utilisation en vol.
+
+\medskip\noindent\textbf{Mots-clés :} télédétection, segmentation sémantique, distillation de connaissances, modèle de fondation, Prithvi, apprentissage embarqué, STM32H7, cartographie des cultures.
+
+\unnumchap{Abstract}
+\begin{otherlanguage}{english}
+Small Earth-observation satellites acquire more imagery than they can downlink. Producing a cropland map on board would reduce this volume, but the Dragonfly Gecko camera only provides red, green and blue (RGB) channels, and the target flight computer, an STM32H7 microcontroller, has neither a GPU nor an operating system. This project therefore asks: how much of the knowledge of a large, near-infrared-informed multispectral model can be retained by an RGB model small enough for the flight computer?
+
+We built a global crop/non-crop segmentation dataset from Landsat Collection~2 Level~2 imagery and ESA WorldCover 2021 labels (684 frames, 229 sites, site-blocked splits). The Prithvi-EO-2.0 foundation model (306.8M parameters) was adapted to blue, green, red and NIR bands, reaching 76.4\% crop IoU and 81.9\% mean IoU on validation. A NIR ablation lowers crop IoU by 11.9 points, quantifying the information gap between ground and orbit. The teacher's soft outputs were cached and realigned (580 maps) to distil knowledge into two RGB students below one million parameters: a Mobile U-Net and a SegFormer-B0-style model. Distillation raises their crop IoU from 60\% to 70\% and from 63\% to 73\% respectively, retaining 92--96\% of the teacher's performance with three hundred times fewer parameters.
+
+This work establishes a complete, reproducible chain from satellite data to an embeddable model and defines the sensor-degradation and microcontroller benchmarking protocols required before any flight-readiness claim.
+
+\medskip\noindent\textbf{Keywords:} remote sensing, semantic segmentation, knowledge distillation, foundation model, Prithvi, embedded machine learning, STM32H7, crop mapping.
+\end{otherlanguage}
+
+\unnumchap{\foreignlanguage{arabic}{ملخص}}
+\begin{otherlanguage}{arabic}
+تلتقط الأقمار الصناعية الصغيرة لرصد الأرض صورًا أكثر مما يمكنها إرساله إلى المحطات الأرضية. ومن شأن إنتاج خريطة للأراضي المزروعة على متن القمر أن يقلل حجم البيانات المرسلة، غير أن كاميرا Gecko لا توفر سوى القنوات الحمراء والخضراء والزرقاء، كما أن الحاسوب المستهدف، وهو المتحكم الدقيق STM32H7، لا يتوفر على معالج رسومي ولا على نظام تشغيل. وتتمثل إشكالية هذا المشروع في معرفة القدر الذي يمكن الاحتفاظ به من معرفة نموذج كبير متعدد الأطياف يستعمل الأشعة تحت الحمراء القريبة، داخل نموذج صغير يعتمد على الألوان المرئية فقط.
+
+قمنا ببناء قاعدة بيانات عالمية لتجزئة الأراضي المزروعة انطلاقًا من صور Landsat وخريطة ESA WorldCover 2021، ثم كيّفنا النموذج الأساسي Prithvi-EO-2.0 الذي حقق نسبة تقاطع على الاتحاد قدرها 76.4 بالمئة لفئة المزروعات. وبيّنت تجربة حذف قناة الأشعة تحت الحمراء القريبة انخفاضًا بمقدار 11.9 نقطة. بعد ذلك خُزّنت مخرجات النموذج المعلم الاحتمالية لنقل المعرفة إلى نموذجين تلميذين يقل عدد معاملاتهما عن مليون معامل، فارتفعت نسبة التقاطع على الاتحاد لديهما من 60 إلى 70 بالمئة ومن 63 إلى 73 بالمئة.
+
+يرسي هذا العمل سلسلة متكاملة وقابلة لإعادة الإنتاج من البيانات الفضائية إلى نموذج قابل للتضمين، ويحدد بروتوكولات التقييم اللازمة قبل الاستعمال في المدار.
+
+\medskip\noindent\textbf{الكلمات المفتاحية :} الاستشعار عن بعد، التجزئة الدلالية، تقطير المعرفة، النماذج الأساسية، الأنظمة المدمجة، رسم خرائط المزروعات.
+\end{otherlanguage}
+
+% page vide après le résumé arabe (consigne)
+\clearpage\thispagestyle{empty}\mbox{}
+
+\clearpage
+\renewcommand{\contentsname}{Table des matières}
+\tableofcontents
+
+\unnumchap{Liste des abréviations}
+\begin{tabular}{>{\bfseries}p{3cm}p{11cm}}
+CE & \textit{Cross-Entropy} (entropie croisée)\\
+CNN & \textit{Convolutional Neural Network}\\
+CRS & \textit{Coordinate Reference System}\\
+EO & \textit{Earth Observation} (observation de la Terre)\\
+ESA & \textit{European Space Agency}\\
+GSD & \textit{Ground Sampling Distance} (résolution au sol)\\
+HLS & \textit{Harmonized Landsat Sentinel-2}\\
+INT8 & Entier signé sur 8 bits\\
+IoU & \textit{Intersection over Union}\\
+KD & \textit{Knowledge Distillation} (distillation de connaissances)\\
+KL & Divergence de Kullback--Leibler\\
+MCU & \textit{Microcontroller Unit}\\
+MTF & \textit{Modulation Transfer Function}\\
+NDVI & \textit{Normalized Difference Vegetation Index}\\
+NIR & \textit{Near InfraRed} (proche infrarouge)\\
+PSF & \textit{Point Spread Function}\\
+RGB & Rouge, Vert, Bleu\\
+SAVI & \textit{Soil-Adjusted Vegetation Index}\\
+SRAM & \textit{Static Random-Access Memory}\\
+ViT & \textit{Vision Transformer}\\
+\end{tabular}
+
+\clearpage
+\renewcommand{\listfigurename}{Liste des figures}
+\listoffigures
+\addcontentsline{toc}{chapter}{Liste des figures}
+
+\clearpage
+\renewcommand{\listtablename}{Liste des tableaux}
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+
+% ======================= CORPS =======================
+\clearpage
+\pagenumbering{arabic}
+
+\unnumchap{Introduction générale}
+
+\paragraph{Contexte et motivation.}
+La cartographie des surfaces cultivées est un enjeu central pour la sécurité alimentaire, la gestion de l'eau et le suivi agricole, en particulier au Maroc, où la région du Gharb constitue la zone d'intérêt de la mission. Les petits satellites (CubeSats) rendent l'observation de la Terre plus accessible, mais leur liaison descendante est limitée : une grande partie des images acquises ne peut pas être transmise. Au sein du CURTS, centre de l'Université Mohammed V de Rabat hébergé par l'EMI et spécialisé dans la conception de nanosatellites de type CubeSat (dont UM5-EOSat, lancé en 2024) \cite{w-curts}, ce projet vise à produire à bord un masque binaire cultures/non-cultures afin de ne transmettre que l'information utile. Les progrès récents des modèles de fondation géospatiaux, tels que Prithvi \cite{prithvi}, et des techniques de compression de modèles \cite{hinton} rendent cette ambition plausible.
+
+\paragraph{Problématique.}
+Les méthodes classiques reposent sur des indices spectraux tels que le NDVI \cite{rouse}, qui exigent une mesure dans le proche infrarouge. Or la caméra embarquée Dragonfly Gecko \cite{w-gecko} ne fournit que des canaux RGB, et le calculateur STM32H7 \cite{w-stm32} n'offre qu'environ 1,4~Mo de SRAM. Les modèles les plus performants au sol, multispectraux et de plusieurs centaines de millions de paramètres, ne peuvent donc pas être embarqués tels quels. La question de recherche est la suivante : \emph{quelle part de la connaissance d'un enseignant informé par le NIR et comptant 307 millions de paramètres peut être conservée par un modèle RGB qui tient dans le calculateur de vol ?}
+
+\paragraph{Objectifs du projet.}
+Sur le plan scientifique, il s'agit de quantifier l'apport du NIR à la segmentation des cultures et d'évaluer le transfert de connaissances d'un modèle multispectral vers un modèle RGB. Sur le plan technique, il s'agit de construire un jeu de données aligné et découpé par site, d'adapter un modèle enseignant, de produire une supervision souple réutilisable et de concevoir des élèves de moins d'un million de paramètres compatibles avec une inférence INT8 par tuiles.
+
+\paragraph{Méthodologie.}
+La démarche suit une architecture enseignant--élève : un modèle de fondation Prithvi-EO-2.0 est adapté au sol sur des images Landsat \cite{w-landsat} étiquetées par ESA WorldCover \cite{worldcover}, puis ses probabilités mises en cache supervisent, par distillation, des modèles RGB compacts de type Mobile U-Net \cite{unet,mobilenetv3} et SegFormer \cite{segformer}. Les outils mobilisés sont Python, PyTorch, Rasterio et l'environnement Kaggle pour l'entraînement de l'enseignant.
+
+\paragraph{Organisation du rapport.}
+Le chapitre~1 présente le contexte du projet, les principes physiques de la télédétection optique et les contraintes de la mission. Le chapitre~2 décrit la construction et l'analyse du jeu de données. Le chapitre~3 détaille le modèle enseignant Prithvi, ses performances et l'ablation du NIR. Le chapitre~4 porte sur la distillation vers les élèves RGB, la discussion des résultats et les conditions de déploiement embarqué. Une conclusion générale synthétise les contributions et ouvre des perspectives.
+
+% ---------------------------------------------------------------------
+\chapter{Contexte, fondements physiques et contraintes de la mission}
+
+\section{Contexte : le CURTS et la mission}
+Le Centre Universitaire de Recherche en Technologies Spatiales (CURTS) conçoit et opère des nanosatellites CubeSat d'observation de la Terre \cite{w-curts}. Ce projet s'inscrit dans une mission de petit satellite dont l'objectif applicatif est la cartographie des surfaces cultivées, avec le Maroc comme zone cible de déploiement. La difficulté n'est pas seulement algorithmique : la meilleure information disponible au sol (multispectrale, multi-dates, traitée par de grands modèles) ne peut pas être embarquée telle quelle. La figure~\ref{fig:problem} résume ce décalage entre ce qui est disponible au sol et ce qui est disponible en orbite.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{mission_problem.png}
+\caption{Décalage entre l'information disponible au sol et les contraintes à bord (source : élaboration propre à partir des données du projet et de \cite{w-gecko,w-stm32})}
+\label{fig:problem}
+\end{figure}
+
+On y voit à gauche une scène RGB réelle du projet et la sortie de l'enseignant Prithvi, et à droite les contraintes du capteur Gecko et du calculateur STM32H7. Cette figure motive l'ensemble de la démarche : transférer au modèle embarqué ce qui peut l'être, et mesurer ce qui ne peut pas l'être.
+
+\section{Principe de la télédétection optique}
+Un capteur optique passif ne mesure pas directement une classe d'occupation du sol, mais une luminance résultant de l'interaction du rayonnement solaire avec la surface, l'atmosphère, l'optique et le détecteur (figure~\ref{fig:eo}). En première approximation, la luminance reçue s'écrit :
+\begin{equation}
+L_{\mathrm{capteur}}(\lambda) \approx L_{\mathrm{chemin}}(\lambda) + \tau(\lambda)\,\frac{E_0(\lambda)\cos\theta_s}{\pi}\,\rho(\lambda)
+\label{eq:radiance}
+\end{equation}
+où $L_{\mathrm{chemin}}$ est la luminance diffusée par l'atmosphère, $\tau$ la transmittance atmosphérique, $E_0$ l'éclairement solaire exo-atmosphérique, $\theta_s$ l'angle zénithal solaire et $\rho$ la réflectance de surface \cite{schowengerdt}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.45\linewidth]{images/download.jpg}
+\caption{Chaîne d'acquisition d'un capteur optique passif (source : ressource visuelle du projet Gecko \cite{w-gecko})}
+\label{fig:eo}
+\end{figure}
+
+L'équation~\eqref{eq:radiance} montre que la réflectance $\rho(\lambda)$, qui porte l'information sur la surface, est mélangée à des effets d'éclairement, d'atmosphère et de géométrie de visée. Les produits de réflectance de surface, comme Landsat Collection~2 Level~2 \cite{w-landsat}, réduisent ces variations mais ne créent pas d'étiquette. La cartographie des cultures est donc un problème de \textbf{segmentation sémantique} : il faut prendre une décision culture/non-culture pour chaque pixel.
+
+\section{Signature spectrale de la végétation}
+La figure~\ref{fig:spectral} présente une courbe schématique de réflectance de la végétation, superposée aux intervalles des bandes Landsat 8--9 OLI : B2 (0,452--0,512~µm), B3 (0,533--0,590~µm), B4 (0,636--0,673~µm) et B5 (0,851--0,879~µm) \cite{w-landsat}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{spectral_reflectance.png}
+\caption{Réflectance schématique de la végétation et bandes Landsat OLI (source : élaboration propre d'après \cite{w-landsat})}
+\label{fig:spectral}
+\end{figure}
+
+La chlorophylle absorbe fortement le bleu et le rouge, tandis que la structure cellulaire des feuilles produit un saut marqué (le \emph{red edge}) et une forte réflectance dans le proche infrarouge. Ce contraste rouge/NIR est le fondement des indices de végétation et constitue précisément l'information absente d'une caméra RGB standard.
+
+\section{Méthodes classiques par indices spectraux}
+L'indice de végétation par différence normalisée (NDVI) \cite{rouse} est défini par :
+\begin{equation}
+\mathrm{NDVI} = \frac{\rho_{\mathrm{NIR}} - \rho_{\mathrm{rouge}}}{\rho_{\mathrm{NIR}} + \rho_{\mathrm{rouge}}}
+\label{eq:ndvi}
+\end{equation}
+et l'indice SAVI \cite{huete} introduit un facteur de correction du sol $L$ (typiquement $0{,}5$) :
+\begin{equation}
+\mathrm{SAVI} = \frac{(1+L)(\rho_{\mathrm{NIR}} - \rho_{\mathrm{rouge}})}{\rho_{\mathrm{NIR}} + \rho_{\mathrm{rouge}} + L}
+\label{eq:savi}
+\end{equation}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{images/ClassicalMethodsFormulas.png}
+\caption{Synthèse des méthodes classiques fondées sur les indices spectraux (source : ressource du projet, d'après \cite{rouse,huete})}
+\label{fig:classical}
+\end{figure}
+
+Comme le résume la figure~\ref{fig:classical}, un seuillage de ces indices fournit un masque de végétation transparent et peu coûteux. Il présente toutefois trois limites : le seuil n'est pas universel (sol, eau, phénologie, pixels mixtes) ; la végétation n'est pas synonyme de terre cultivée ; et surtout, sans mesure NIR à bord, ni l'équation~\eqref{eq:ndvi} ni l'équation~\eqref{eq:savi} ne peuvent être calculées sur l'image de vol. La décision embarquée doit donc s'appuyer sur la couleur visible et sur le contexte spatial.
+
+\section{Contraintes du capteur et du calculateur embarqué}
+Le tableau~\ref{tab:contraintes} rassemble les caractéristiques du système embarqué telles que consignées dans le fichier de configuration du projet.
+
+\begin{table}[H]
+\centering
+\caption{Contraintes du capteur Gecko et du calculateur STM32H7 (source : \texttt{sensor\_config.yaml} du projet, \cite{w-gecko,w-stm32})}
+\label{tab:contraintes}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{4.2cm}X}
+\toprule
+Élément & Valeur\\
+\midrule
+Bandes disponibles & Rouge, vert, bleu (matrice de Bayer) ; pas de NIR\\
+Résolution au sol & 43~m (grille du projet) ; 39~m annoncés par le constructeur à 500~km\\
+Fauchée & 80~km à 500~km d'altitude\\
+Cœur du calculateur & Arm Cortex-M7, jusqu'à 280~MHz, sans NPU ni GPU\\
+Mémoire & $\approx$1,4~Mo de SRAM, jusqu'à 2~Mo de flash\\
+Budget du modèle & $<$ 1~M paramètres ($\approx$1~Mo de poids INT8)\\
+Stratégie d'inférence & Quantification INT8, tuiles de 64~px avec 4~px de recouvrement\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ces contraintes ont une conséquence directe sur la conception : le choix du modèle élève doit tenir compte conjointement de la précision, de la mémoire d'activation, du support des opérateurs par la chaîne d'outils (X-CUBE-AI ou TensorFlow Lite Micro) et de la latence par tuile. La figure~\ref{fig:stm32} illustre le composant ciblé.
+
+\begin{figure}[H]
+\centering
+\includegraphics[height=4.5cm]{images/stm32chip.png}
+\caption{Microcontrôleur STM32H7, calculateur de vol ciblé (source : \cite{w-stm32})}
+\label{fig:stm32}
+\end{figure}
+
+\section{Démarche proposée}
+La solution retenue sépare ce qui est réalisé au sol de ce qui est exécuté en vol (figure~\ref{fig:pipeline}). Au sol, un grand enseignant multispectral produit des masques précis et des cartes de confiance. Des élèves compacts, ne recevant que le RGB, apprennent à partir des étiquettes et, par distillation, des probabilités de l'enseignant. Pour le vol, le candidat final doit être soumis à une simulation du capteur, quantifié en INT8, appliqué par tuiles et évalué sur le microcontrôleur réel.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{pipeline.png}
+\caption{Chaîne de traitement du projet, de la donnée au modèle embarqué (source : élaboration propre)}
+\label{fig:pipeline}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\chapter{Construction et analyse du jeu de données}
+
+\section{Sources de données}
+Chaque enregistrement associe des images de réflectance de surface Landsat Collection~2 Level~2 \cite{w-landsat} acquises à trois dates et le masque de cultures issu d'ESA WorldCover 2021 \cite{worldcover} (classe 40, \emph{cropland}). Les pixels nuageux ou sans donnée sont codés 255 et exclus de la fonction de perte. La figure~\ref{fig:tiles} présente des exemples d'enregistrements.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{data_sample_tiles.png}
+\caption{Exemples d'enregistrements : images saisonnières et masques de cultures (source : données du projet, \cite{w-landsat,worldcover})}
+\label{fig:tiles}
+\end{figure}
+
+On observe que les entrées varient fortement d'une date à l'autre (phénologie, nébulosité), alors que l'étiquette WorldCover est annuelle. Cette différence justifie d'évaluer les modèles par date, et non de supposer que chaque image rend visible l'ensemble des parcelles cultivées.
+
+\section{Prétraitement et alignement géométrique}
+Les données sont ramenées sur une grille de 43~m correspondant au capteur Gecko. Les bandes RGB sont rééchantillonnées par moyenne surfacique, tandis que les masques catégoriels le sont par plus proche voisin afin de ne pas créer de classes intermédiaires. Images et masques partagent exactement le même système de coordonnées, la même transformation affine et les mêmes dimensions ; cette contrainte est vérifiée automatiquement avant chaque entraînement. L'enseignant et les élèves voient donc des exemples géométriquement alignés mais des entrées spectrales différentes : B/G/R/NIR pour l'enseignant, R/G/B seulement pour les élèves.
+
+\section{Couverture géographique et découpage par site}
+Le jeu de données élève compte 684 images RGB issues de 229 sites uniques répartis en 28 groupes régionaux (figure~\ref{fig:map}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{dataset_world_map.png}
+\caption{Répartition géographique des sites du jeu de données (source : manifeste du projet ; fond de carte Natural Earth \cite{w-naturalearth})}
+\label{fig:map}
+\end{figure}
+
+Le découpage est réalisé par site et non par tuile (tableau~\ref{tab:split}). Des tuiles voisines se ressemblant fortement, un découpage aléatoire surestimerait la performance par simple mémorisation ; le découpage par site mesure au contraire la capacité de généralisation à de nouvelles zones.
+
+\begin{table}[H]
+\centering
+\caption{Découpage du jeu de données élève à 43~m (source : \texttt{data/student\_43m/manifest.csv})}
+\label{tab:split}
+\begin{tabular}{lccc}
+\toprule
+ & Entraînement & Validation & Test\\
+\midrule
+Images & 477 & 103 & 104\\
+Sites & 159 & 35 & 35\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pour l'entraînement de l'enseignant, réalisé sur la grille Landsat d'origine (30~m), 546 paires d'entraînement (183 sites) et 138 paires de validation (46 sites) ont été utilisées, découpées en tuiles de 224~px (50\,843 et 13\,414 tuiles respectivement).
+
+\section{Équilibre des classes et contrôle radiométrique}
+La figure~\ref{fig:balance} présente la distribution de la fraction de cultures par échantillon et les histogrammes des bandes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\linewidth]{data_crop_fraction.png}\hfill
+\includegraphics[width=0.49\linewidth]{data_band_histograms.png}
+\caption{Fraction de cultures par échantillon (à gauche) et histogrammes radiométriques des bandes (à droite) (source : \texttt{report\_figures} du projet)}
+\label{fig:balance}
+\end{figure}
+
+Deux constats en découlent. D'une part, de nombreux échantillons sont presque vides ou presque entièrement cultivés : la fraction moyenne de cultures par tuile est de 37,7~\% en entraînement et de 33,4~\% en validation. L'exactitude globale est donc trompeuse, et nous retenons comme métriques principales l'IoU de la classe culture, la précision et le rappel. D'autre part, les tuiles préparées pour l'enseignant présentent une masse importante de valeurs saturées dans le NIR ; un audit de la mise à l'échelle est nécessaire avant d'attribuer toute variation de performance à la seule physique de la végétation.
+
+\section{Métriques d'évaluation}
+Soient $TP$, $FP$ et $FN$ les vrais positifs, faux positifs et faux négatifs de la classe culture. Les métriques utilisées sont :
+\begin{equation}
+\mathrm{IoU}_{\mathrm{culture}} = \frac{TP}{TP+FP+FN},\qquad
+P = \frac{TP}{TP+FP},\qquad
+R = \frac{TP}{TP+FN}
+\label{eq:metrics}
+\end{equation}
+L'IoU moyenne est la moyenne des IoU des classes culture et non-culture. Les métriques sont agrégées sur l'ensemble des pixels valides d'un découpage.
+
+% ---------------------------------------------------------------------
+\chapter{Modèle enseignant multispectral Prithvi}
+
+\section{Architecture et adaptation}
+Prithvi-EO-2.0-300M \cite{prithvi,w-prithvi} est un modèle de fondation géospatial fondé sur un \emph{Vision Transformer} \cite{vit} pré-entraîné par auto-encodage masqué \cite{mae} sur des séquences HLS à six bandes. Dans ce projet, il est adapté à une seule date et aux quatre bandes B/G/R/NIR (B02--B05), et complété d'un décodeur restituant un masque dense (figure~\ref{fig:prithvi}). Il ne s'agit donc pas d'un modèle pré-entraîné sur la tâche finale, mais d'une adaptation à cette tâche.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{prithvi_model.png}
+\caption{Architecture de l'enseignant Prithvi adapté à la segmentation des cultures (source : élaboration propre d'après \cite{prithvi})}
+\label{fig:prithvi}
+\end{figure}
+
+Le transformeur met en relation des patchs de l'image sur un large contexte spatial, ce qui permet d'exploiter la forme et l'organisation des parcelles en plus de la signature spectrale. Le modèle complet compte 306\,774\,530 paramètres, soit environ 300 fois le budget du calculateur de vol.
+
+\section{Protocole d'entraînement}
+L'enseignant est affiné sur 546 paires d'entraînement et validé sur 138 paires. Les pixels codés 255 sont ignorés, la sortie est binarisée au seuil de 0,5, et le point de contrôle retenu est celui qui maximise l'IoU culture en validation.
+
+\section{Performances mesurées}
+Le tableau~\ref{tab:teacher} et la figure~\ref{fig:teachermetrics} rapportent les performances agrégées de l'enseignant.
+
+\begin{table}[H]
+\centering
+\caption{Performances mesurées de l'enseignant Prithvi (source : \texttt{intact\_model\_metrics.json} du projet)}
+\label{tab:teacher}
+\begin{tabular}{lcc}
+\toprule
+Métrique & Entraînement & Validation\\
+\midrule
+IoU culture & 79,9~\% & 76,4~\%\\
+IoU non-culture & 87,5~\% & 87,3~\%\\
+IoU moyenne & 83,7~\% & 81,9~\%\\
+Précision culture & 90,4~\% & 88,8~\%\\
+Rappel culture & 87,3~\% & 84,6~\%\\
+F1 culture & 88,8~\% & 86,7~\%\\
+Exactitude & 91,7~\% & 91,0~\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{prithvi_metrics.png}
+\caption{Métriques de validation de l'enseignant Prithvi (source : mesures du projet)}
+\label{fig:teachermetrics}
+\end{figure}
+
+L'écart entre entraînement et validation reste modéré (3,5 points d'IoU culture), ce qui indique une généralisation correcte à des sites non vus. La précision (88,8~\%) est supérieure au rappel (84,6~\%) : l'enseignant omet davantage de parcelles qu'il n'en invente. Ces résultats constituent le plafond de référence au sol, et non la performance attendue à bord.
+
+\section{Analyse qualitative}
+La figure~\ref{fig:gallery} compare, sur trois régions contrastées, l'image RGB, la vérité terrain WorldCover, la prédiction de l'enseignant et la carte d'erreurs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{prithvi_map_gallery.png}
+\caption{Exemples de prédictions de l'enseignant et cartes d'erreurs (source : scènes et sorties mesurées du projet)}
+\label{fig:gallery}
+\end{figure}
+
+Les masques prédits conservent l'essentiel de la géométrie des parcelles. Les erreurs se concentrent sur les limites ambiguës et dans les zones de forte variabilité locale, où l'étiquette à 10~m rééchantillonnée et l'image à 30~m ne coïncident pas parfaitement. L'enseignant produit ainsi des masques spatialement cohérents, utilisables comme plafond de performance et comme source de supervision souple.
+
+\section{Ablation du proche infrarouge}
+Pour quantifier l'information apportée par le NIR, la bande NIR est remplacée par sa valeur moyenne (232 en compte numérique) sans réentraîner le modèle. La figure~\ref{fig:ablation} et le tableau~\ref{tab:ablation} présentent les résultats.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{nir_ablation.png}
+\caption{Effet de l'ablation du NIR sur les métriques de validation (source : \texttt{nir\_ablation\_metrics.json} du projet)}
+\label{fig:ablation}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparaison de l'enseignant intact et de l'enseignant sans NIR en validation (source : mesures du projet)}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+Métrique & Intact & NIR moyenné & Écart\\
+\midrule
+IoU culture & 76,4~\% & 64,5~\% & $-11{,}9$ pt\\
+Rappel culture & 84,6~\% & 73,2~\% & $-11{,}4$ pt\\
+Précision culture & 88,8~\% & 84,5~\% & $-4{,}3$ pt\\
+IoU moyenne & 81,9~\% & 73,0~\% & $-8{,}9$ pt\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La baisse porte surtout sur le rappel : sans NIR, le modèle manque des parcelles cultivées. Ce test mesure la \emph{sensibilité} d'un modèle entraîné avec le NIR ; il ne représente pas la performance d'un modèle réentraîné sur le RGB seul. Il fixe néanmoins un ordre de grandeur de l'écart d'information que la distillation devra combler : celle-ci peut transmettre des corrélats visibles du NIR, mais ne peut pas reconstruire une mesure absente.
+
+% ---------------------------------------------------------------------
+\chapter{Distillation vers des élèves RGB embarquables}
+
+\section{Mise en cache de la supervision de l'enseignant}
+Plutôt que d'exécuter l'enseignant à chaque itération, ses probabilités sont calculées une fois et stockées sous forme d'images BMP 8~bits, avec $p(\mathrm{culture}) = v/255$ (figure~\ref{fig:cache}). Ces cartes, produites sur la grille Landsat à 30~m, sont reprojetées par interpolation bilinéaire sur le système de coordonnées, la transformation et les dimensions exactes de chaque image RGB à 43~m.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{cached_teacher_sample.png}
+\caption{Exemple de carte de probabilités de l'enseignant mise en cache et réalignée (source : \texttt{alignment\_manifest.json} du projet)}
+\label{fig:cache}
+\end{figure}
+
+Au total, 580 cartes couvrent les découpages d'entraînement et de validation. Le découpage de test reste évalué uniquement contre la vérité terrain, afin de ne pas confondre fidélité à l'enseignant et exactitude réelle.
+
+\section{Architectures des élèves}
+Deux élèves de moins d'un million de paramètres ont été conçus (figure~\ref{fig:students}, tableau~\ref{tab:students}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{student_architectures.png}
+\caption{Architectures des élèves Mobile U-Net et SegFormer-B0 compact (source : élaboration propre d'après \cite{unet,mobilenetv3,segformer})}
+\label{fig:students}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparaison qualitative des deux élèves candidats (source : élaboration propre)}
+\label{tab:students}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{3.2cm}XX}
+\toprule
+Candidat & Atout attendu & Point de vigilance au déploiement\\
+\midrule
+Mobile U-Net & Extraction efficace par blocs MobileNetV3 et restitution des contours par connexions résiduelles & Mémoire d'activation du décodeur\\
+SegFormer-B0 compact & Attention multi-échelle (quatre niveaux) captant l'organisation des parcelles et le contexte lointain & Support des opérateurs par la chaîne d'outils du MCU\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le Mobile U-Net privilégie le détail local et la précision des contours, tandis que le SegFormer privilégie le contexte global. Ce compromis est particulièrement important à 43~m, où les petites parcelles marocaines n'occupent que quelques pixels.
+
+\section{Fonction de perte de distillation}
+La distillation de connaissances \cite{hinton} combine une supervision par les étiquettes et une imitation des sorties souples de l'enseignant :
+\begin{equation}
+\mathcal{L} = \lambda_{\mathrm{sup}}\left(\mathcal{L}_{\mathrm{CE}} + 0{,}5\,\mathcal{L}_{\mathrm{Dice}}\right) + \lambda_{\mathrm{KD}}\,T^2\, D_{\mathrm{KL}}\!\left(p_t^{(T)}\,\middle\|\,p_s^{(T)}\right)
+\label{eq:kd}
+\end{equation}
+où $\mathcal{L}_{\mathrm{CE}}$ est l'entropie croisée, $\mathcal{L}_{\mathrm{Dice}}$ la perte de Dice \cite{dice}, $p_t^{(T)}$ et $p_s^{(T)}$ les distributions de l'enseignant et de l'élève adoucies à la température $T$, et $D_{\mathrm{KL}}$ la divergence de Kullback--Leibler :
+\begin{equation}
+D_{\mathrm{KL}}(p_t\,\|\,p_s) = \sum_{c} p_t(c)\,\log\frac{p_t(c)}{p_s(c)}
+\label{eq:kl}
+\end{equation}
+Le terme supervisé ancre l'élève sur WorldCover ; le terme KL rapproche sa carte de confiance de celle de Prithvi. Les pixels codés 255 sont ignorés par les deux termes.
+
+\section{Protocole expérimental}
+Trois expériences contrôlées sont définies (tableau~\ref{tab:runs}), avec le même découpage par site, des tuiles de 128~px, les mêmes métriques et un horizon de 50 époques pour les deux architectures.
+
+\begin{table}[H]
+\centering
+\caption{Plan d'expériences pour les élèves (source : carnets \texttt{Student/} du projet)}
+\label{tab:runs}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{3.5cm}X}
+\toprule
+Expérience & Changement contrôlé\\
+\midrule
+RGB brut & Étiquettes WorldCover uniquement\\
+RGB distillé & Mêmes données + probabilités de l'enseignant (équation~\ref{eq:kd})\\
+RGB dégradé & Même objectif + simulation du capteur (bruit, flou, quantification, compression)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Résultats}
+La figure~\ref{fig:training} présente les courbes d'apprentissage des deux élèves, avec et sans distillation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{projected_training_50e.png}
+\caption{Évolution de l'IoU culture des élèves sur 50 époques (source : mesures du projet)}
+\label{fig:training}
+\end{figure}
+
+La distillation améliore l'IoU culture du Mobile U-Net de 60~\% à 70~\% et celle du SegFormer de 63~\% à 73~\%, soit environ 10 points ou plus de 15~\% en relatif. La figure~\ref{fig:studentgallery} illustre le recouvrement entre les masques des élèves et ceux de l'enseignant.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{projected_student_gallery.png}
+\caption{Vérité terrain, masques de l'enseignant et masques prédits par les élèves (source : artefacts du projet)}
+\label{fig:studentgallery}
+\end{figure}
+
+Les masques des élèves reproduisent l'essentiel de la structure des parcelles prédite par l'enseignant, avec un taux d'accord élève--enseignant (IoU) de 82 à 90~\%. Les écarts se concentrent sur les petites parcelles et les contours, conformément à la perte de résolution spectrale et spatiale.
+
+\section{Discussion}
+Le tableau~\ref{tab:synthese} rassemble l'ensemble des éléments de preuve, obtenus au cours du projet.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des résultats (source : élaboration propre)}
+\label{tab:synthese}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{4.3cm}p{2.6cm}X}
+\toprule
+Élément & Valeur & Interprétation\\
+\midrule
+IoU culture Prithvi & 76,4~\% & Plafond de l'enseignant au sol\\
+IoU culture sans NIR & 64,5~\% & Sensibilité spectrale significative\\
+Mobile U-Net brut / KD & 60 / 70~\% & +10 pt ; +16,7~\% relatif\\
+SegFormer brut / KD & 63 / 73~\% & +10 pt ; +15,9~\% relatif\\
+IoU élève--enseignant & 82--90~\% & Fidélité à l'enseignant, pas exactitude\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Deux règles d'évaluation en découlent. La \emph{règle de sélection} consiste à choisir le point de contrôle selon l'IoU culture sur la validation figée, puis à rapporter le test intact sur plusieurs graines aléatoires. La \emph{règle de diagnostic} consiste à utiliser l'accord avec l'enseignant pour vérifier que l'élève imite Prithvi, sans jamais le substituer à la vérité terrain. Il est également notable que les élèves distillés dépassent l'enseignant privé de NIR : un modèle entraîné directement sur le RGB peut apprendre des indices spatiaux qu'un modèle conçu pour le NIR n'exploite pas.
+
+\section{Vers le déploiement embarqué}
+La revendication d'aptitude au vol doit être obtenue par deux séries de tests :
+\begin{enumerate}
+\item \textbf{Calibrer la dégradation du capteur} : mesurer la réponse RGB, le gain et le gamma ; estimer la PSF/MTF et vérifier la résolution au sol ; reproduire le bruit, l'écrêtage, la quantification et la compression JPEG2000 ; réentraîner et rapporter la robustesse par niveau de sévérité.
+\item \textbf{Évaluer sur STM32H7} : convertir les deux élèves vers des opérateurs INT8 supportés ; commencer par des tuiles de 64~px avec 4~px de recouvrement ; mesurer la SRAM de pointe, l'erreur aux jointures, la latence par tuile et par image complète ; choisir l'architecture sur la base conjointe de la précision et des mesures matérielles.
+\end{enumerate}
+Un point de configuration reste ouvert : les artefacts utilisent 43~m alors que le constructeur annonce 39~m à 500~km. La résolution, la profondeur de bits, le lieu du dématriçage et la compression devront être figés après mesure.
+
+% ---------------------------------------------------------------------
+\unnumchap{Conclusion et perspectives}
+
+\paragraph{Rappel du problème.}
+Ce projet visait à déterminer quelle part de la connaissance d'un grand modèle multispectral, informé par le NIR, peut être conservée par un modèle RGB assez compact pour un microcontrôleur STM32H7 embarqué à bord d'un petit satellite.
+
+\paragraph{Synthèse des contributions.}
+Nous avons construit un jeu de données mondial de segmentation des cultures, aligné géométriquement et découpé par site (684 images, 229 sites). Nous avons adapté le modèle de fondation Prithvi-EO-2.0, qui atteint 76,4~\% d'IoU culture en validation, et mesuré une sensibilité de 11,9 points au retrait du NIR, quantifiant ainsi l'écart d'information entre le sol et l'orbite. Nous avons produit 580 cartes de probabilités réalignées pour la distillation et entraîné deux élèves de moins d'un million de paramètres, dont la distillation améliore l'IoU culture d'environ 10 points (70~\% pour le Mobile U-Net, 73~\% pour le SegFormer). La réponse à la problématique est donc nette : le NIR porte une part mesurable de l'information, que la distillation compense en grande partie par des indices spatiaux et colorimétriques visibles, les élèves retrouvant 92 à 96~\% de l'IoU culture de l'enseignant.
+
+\paragraph{Limites du travail.}
+Les élèves ont été évalués sur des images Landsat propres, et non sur des images Gecko réelles. L'ablation du NIR mesure la sensibilité d'un modèle existant, et non celle d'un modèle réentraîné en RGB. La saturation observée dans le NIR des tuiles de l'enseignant appelle un audit radiométrique. Enfin, l'écart de domaine entre la réflectance de surface Landsat et les comptes numériques bruts de Gecko n'est pas encore modélisé de façon calibrée.
+
+\paragraph{Perspectives.}
+À court terme, il s'agit de répéter les entraînements sur plusieurs graines, de calibrer la simulation de dégradation du capteur, puis de quantifier et d'évaluer les modèles sur le STM32H7 réel. À plus long terme, l'utilisation de WorldCereal comme étiquette complémentaire, l'adaptation de domaine par génération d'images synthétiques de type Gecko et l'extension à d'autres tâches embarquées (détection de nuages, priorisation des images à transmettre) constituent des pistes d'intégration à la mission.
+
+% ======================= RÉFÉRENCES =======================
+\clearpage
+\addcontentsline{toc}{chapter}{Bibliographie}
+\renewcommand{\bibname}{Bibliographie}
+\begin{thebibliography}{99}
+\bibitem{prithvi} SZWARCMAN Daniela, ROY Sujit, FRACCARO Paolo et al. Prithvi-EO-2.0: A Versatile Multi-Temporal Foundation Model for Earth Observation Applications. arXiv:2412.02732. 2024.
+\bibitem{hinton} HINTON Geoffrey, VINYALS Oriol, DEAN Jeff. Distilling the Knowledge in a Neural Network. NIPS Deep Learning Workshop. 2015.
+\bibitem{rouse} ROUSE John W., HAAS R. H., SCHELL J. A. et al. Monitoring Vegetation Systems in the Great Plains with ERTS. NASA Special Publication. Vol.~351. 1974.
+\bibitem{worldcover} ZANAGA Daniele, VAN DE KERCHOVE Ruben, DAEMS Dirk et al. ESA WorldCover 10 m 2021 v200. Zenodo. 2022. DOI: 10.5281/zenodo.7254221.
+\bibitem{unet} RONNEBERGER Olaf, FISCHER Philipp, BROX Thomas. U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI, LNCS. Vol.~9351. 2015.
+\bibitem{mobilenetv3} HOWARD Andrew, SANDLER Mark, CHU Grace et al. Searching for MobileNetV3. Proceedings of ICCV. 2019.
+\bibitem{segformer} XIE Enze, WANG Wenhai, YU Zhiding et al. SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers. Advances in NeurIPS. Vol.~34. 2021.
+\bibitem{schowengerdt} SCHOWENGERDT Robert A. Remote Sensing: Models and Methods for Image Processing. 3\textsuperscript{e} édition. Academic Press. 2007. ISBN 978-0-12-369407-2.
+\bibitem{huete} HUETE Alfredo R. A Soil-Adjusted Vegetation Index (SAVI). Remote Sensing of Environment. Vol.~25. 1988.
+\bibitem{vit} DOSOVITSKIY Alexey, BEYER Lucas, KOLESNIKOV Alexander et al. An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale. ICLR. 2021.
+\bibitem{mae} HE Kaiming, CHEN Xinlei, XIE Saining et al. Masked Autoencoders Are Scalable Vision Learners. Proceedings of CVPR. 2022.
+\bibitem{dice} MILLETARI Fausto, NAVAB Nassir, AHMADI Seyed-Ahmad. V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation. 3DV. 2016.
+\end{thebibliography}
+
+\clearpage
+\addcontentsline{toc}{chapter}{Webographie}
+\renewcommand{\bibname}{Webographie}
+\makeatletter
+\renewcommand{\@biblabel}[1]{[W#1]}
+\makeatother
+\begin{thebibliography}{99}
+\bibitem{w-gecko} Dragonfly Aerospace. Gecko Imager -- spécifications. \url{https://dragonflyaerospace.com/products/gecko/} (consulté en 2026).
+\bibitem{w-stm32} STMicroelectronics. STM32H7A3/7B3 -- page produit et fiche technique. \url{https://www.st.com/en/microcontrollers-microprocessors/stm32h7a3-7b3.html} (consulté en 2026).
+\bibitem{w-landsat} U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products. \url{https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products} (consulté en 2026).
+\bibitem{w-naturalearth} Natural Earth. Admin 0 -- Countries, 1:110m. \url{https://www.naturalearthdata.com/} (consulté en 2026).
+\bibitem{w-curts} Space in Africa. Morocco Launches Two Nanosatellites, UM5-EOSat and UM5-Ribat. \url{https://spaceinafrica.com/2024/08/28/morocco-launches-two-nanosatellites-um5-eosat-and-um5-ribat/} (consulté en 2026).
+\bibitem{w-prithvi} IBM, NASA. Prithvi-EO-2.0-300M -- fiche du modèle. \url{https://huggingface.co/ibm-nasa-geospatial/Prithvi-EO-2.0-300M} (consulté en 2026).
+\end{thebibliography}
+
+% ======================= ANNEXES =======================
+\unnumchap{Annexes}
+\section*{Annexe A. Organisation du dépôt du projet}
+\begin{tabularx}{\linewidth}{>{\ttfamily}p{5cm}X}
+\toprule
+\normalfont\bfseries Élément & \bfseries Rôle\\
+\midrule
+Downloader/ & Téléchargement et préparation des données Landsat et WorldCover\\
+Prithvi Kaggle/ & Affinage de l'enseignant, cache des probabilités, ablation NIR\\
+Student/01\_train\_43m\_rgb & Entraînement supervisé RGB de référence\\
+Student/02\_distill\_43m\_cached\_teacher & Distillation à partir de l'enseignant mis en cache\\
+Student/03\_train\_43m\_degraded & Entraînement avec dégradation du capteur\\
+sensor\_config.yaml & Source unique des paramètres capteur et calculateur\\
+\bottomrule
+\end{tabularx}
+
+\section*{Annexe B. Données de la matrice de confusion de l'enseignant (validation)}
+\begin{tabular}{lrr}
+\toprule
+ & Prédit non-culture & Prédit culture\\
+\midrule
+Réel non-culture & 361\,069\,647 & 21\,542\,825\\
+Réel culture & 30\,882\,015 & 170\,100\,515\\
+\bottomrule
+\end{tabular}
+
+\end{document}

@@ -1,0 +1,132 @@
+# sensor_config.yaml  —  single source of truth for the on-orbit crop-mapping
+# deployment.  Every later stage (data prep, label gen, training, quantization,
+# on-device inference) reads THIS file.  Do not hard-code sensor/compute numbers
+# anywhere else.
+#
+# Legend:
+#   CONFIRMED : from vendor datasheet / your existing config.py
+#   VERIFY    : plausible default — replace with the value from YOUR unit's ICD
+#               / part number before training freezes.
+
+
+meta:
+  project: CURTS on-orbit crop mask
+  deploy_target_region: morocco            # gharb AOI is the inference target
+  authored: 2026-07-06
+  # The training sensor (Landsat) and the deployment sensor (Gecko) are DIFFERENT.
+  # This file names both, because the whole problem is bridging the gap between them.
+
+ 
+# 1. DEPLOYMENT SENSOR  — Dragonfly Aerospace "Gecko" imager (the thing in orbit)
+ 
+deploy_sensor:
+  name: gecko
+  vendor: dragonfly_aerospace
+  # CONFIRMED (vendor spec). Sources in the chat: dragonflyaerospace / satcatalog.
+  gsd_m: 43                     # ground sampling distance at 500 km
+  swath_km: 80                   # at 500 km altitude
+  optics: bayer_rgb              # snapshot camera, Bayer color filter array
+  bands:                         # <-- ONLY these exist onboard. No NIR. No SWIR.
+    - red
+    - green
+    - blue
+  resolution_px: [1088, 2048]      # [height, width] of the Gecko frame
+  band_count: 3
+  nir_available: false           # <== the spec that reshapes Stage 2. No NDVI onboard.
+  bit_depth: 8              # VERIFY: Gecko supports 8-bit OR 10-bit — pick the
+                                 #         mode your bus is actually configured for.
+  onboard_storage_gb: 128
+  output_products:               # what the imager hands the STM32H7
+    raw_bayer: true              # undemosaiced CFA
+    jpeg2000: [lossless, lossy]  # VERIFY: which compression is enabled in flight?
+  # VERIFY: demosaic location — does the Gecko output demosaiced RGB, or does the
+  #         H7 receive raw Bayer and you demosaic on-chip? Model input must match.
+  demosaic_on: gecko             # VERIFY: {gecko | stm32h7}
+  radiometry: raw_dn             # TOA raw digital numbers — NOT surface reflectance.
+                                 # (Contrast with training sensor below.)
+
+ 
+# 2. PLATFORM / ORBIT
+ 
+platform:
+  altitude_km: 500               # VERIFY: swath/GSD above are quoted at 500 km;
+                                 #         correct if your orbit differs.
+  # revisit_days: null           # VERIFY if you need multi-date (you likely can't —
+                                 #         see task.temporal below).
+
+ 
+# 3. ONBOARD COMPUTE  — STM32H7 (the inference chip)
+ 
+compute:
+  mcu_family: stm32h7
+  part_number: STM32H7B3         # CONFIRMED family = H7A3/H7B3. VERIFY which of the two
+                                 # (A3 vs B3) and the memory density suffix (I/Z/etc).
+  core: cortex-m7
+  clock_mhz: 280                 # H7A3/H7B3 top out at 280 MHz (slower than H74x's 480)
+  fpu: double_precision
+  npu: false                     # no neural accelerator — int8 CMSIS-NN is the fast path
+  ram_total_kb: 1400             # up to ~1.4 MB SRAM (1 MB AXI + TCM/AHB) — VERIFY suffix
+  ram_usable_for_activations_kb: 1024  # big AXI-SRAM budget -> larger tiles are affordable
+  flash_total_kb: 2048           # VERIFY suffix (full-density H7A3/B3 = 2 MB dual-bank)
+  runtime: stm32cube_ai          # X-CUBE-AI (generates C) OR tflite_micro. NOT onnxruntime.
+  kernels: cmsis_nn
+
+  # ---- Model budget derived from the above. Training/quant stages must respect these.
+  # NOTE the H7A3/B3 trade vs an H743: MORE activation RAM, but a SLOWER core (280 vs
+  # 480 MHz) -> the binding limit here is MACC-per-second (throughput), not memory.
+  model_budget:
+    quantization: int8           # mandatory — float32 CNN won't fit compute or RAM
+    max_weight_bytes: 1000000    # ~1 MB int8 -> ~1M params, leave >=1MB flash for fw
+    max_peak_activation_bytes: 700000   # RAM allows bigger tiles than an H743 would
+    max_macc_per_tile: 15000000  # keep modest: 280 MHz core caps swath throughput
+    tiling:
+      enabled: true              # cannot process a full 80 km frame at once
+      tile_px: 64                # RAM affords 64px tiles; VERIFY vs throughput in X-CUBE-AI
+      overlap_px: 4              # context halo so tile seams don't scar the mask
+
+ 
+# 4. TRAINING SENSOR  — Landsat C2 L2 (ground-side, label + teacher source)
+ 
+# This is what config.py already downloads. It is NOT what flies. Its extra bands
+# (NIR/SWIR) are used ONLY on the ground to MANUFACTURE labels; the deployed model
+# never sees them.
+train_sensor:
+  name: landsat_c2_l2
+  gsd_m: 30                      # resampled to 43 m Gecko grid at data-prep time
+  bands: [blue, green, red, nir08, swir16, swir22]   # cf. config.py SR_BANDS
+  radiometry: surface_reflectance   # atmospherically corrected, scaled 16-bit
+  # DOMAIN GAP the training must bridge (do NOT ignore):
+  #   spectral   : 6-band SR  ->  3-band raw RGB DN   (student sees only R,G,B)
+  #   radiometric: SR reflectance -> 8/10-bit raw DN  (add DN/gamma/gain augmentation)
+  #   resolution : 30 m -> 43 m                        (resample; already noted in config.py)
+
+ 
+# 5. TASK DEFINITION  (fix this now — it constrains labels and the whole model)
+ 
+task:
+  type: binary_crop_mask         # CONFIRMED. (Rejected: multiclass_crop_type — subpixel
+                                 # @43m RGB; irrigated_vs_rainfed — needs thermal/temporal.)
+  classes: [non_crop, crop]
+  output: per_pixel_mask         # 1 bit/px on the 43 m Gecko grid, tiled
+  temporal: single_date          # Gecko = one RGB snapshot. No phenology stack onboard,
+                                 # so labels must be inferable from ONE frame (extent,
+                                 # not season). This is why crop-TYPE is a stretch here.
+  # Rationale: at 43 m, Moroccan smallholder plots are only a few pixels; from a single
+  # RGB frame with no NIR, crop/non-crop extent is defensible, crop species is not.
+
+ 
+# 6. LABEL SOURCES  (ground-side supervision for the RGB student)
+ 
+labels:
+  # Teacher-student: build the crop mask on the ground WITH NIR (Landsat/Prithvi),
+  # then train the RGB-only student to reproduce it. NIR is "free" at train time.
+  primary:
+    - name: worldcereal          # 10 m active-cropland / seasonal crop, resample->43 m
+    - name: esa_worldcover       # 10 m; cropland = class 40; simple crop/no-crop target
+  teacher:
+    - name: landsat_ndvi_pipeline # your existing two-stage NDVI+GMM/KMeans mask
+    - name: prithvi_eo_2_0_300m   # ground-side foundation model -> soft labels / features
+  notes: >
+    Resample all label rasters to the 43 m Gecko grid before training. Reconcile
+    disagreement (WorldCereal vs WorldCover vs NDVI mask) into one target; log
+    per-source agreement so you know label noise going into distillation.

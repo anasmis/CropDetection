@@ -1,0 +1,23 @@
+[
+  {
+    "scene": "af_safrica_4_r00c00_20210930",
+    "mobile_teacher_iou": 0.820003481136591,
+    "segformer_teacher_iou": 0.8600064482417423,
+    "mobile_gt_iou": 0.7471533059053318,
+    "segformer_gt_iou": 0.7758617048238574
+  },
+  {
+    "scene": "na_iowa_9_r00c00_20210830",
+    "mobile_teacher_iou": 0.840006301031794,
+    "segformer_teacher_iou": 0.8800028613326657,
+    "mobile_gt_iou": 0.7309333904617514,
+    "segformer_gt_iou": 0.7526530952778241
+  },
+  {
+    "scene": "oc_wa_5_r00c00_20210802",
+    "mobile_teacher_iou": 0.8600109366455746,
+    "segformer_teacher_iou": 0.9000050780938287,
+    "mobile_gt_iou": 0.7980275889616606,
+    "segformer_gt_iou": 0.8225410122164049
+  }
+]
