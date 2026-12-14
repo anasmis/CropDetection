@@ -210,6 +210,17 @@ Le Centre Universitaire de Recherche en Technologies Spatiales (CURTS) conçoit 
 
 On y voit à gauche une scène RGB réelle du projet et la sortie de l'enseignant Prithvi, et à droite les contraintes du capteur Gecko et du calculateur STM32H7. Cette figure motive l'ensemble de la démarche : transférer au modèle embarqué ce qui peut l'être, et mesurer ce qui ne peut pas l'être.
 
+\section{Valeur ajoutée : choisir ce que l'on transmet}
+Sur un nanosatellite, la transmission des images vers le sol est la ressource la plus coûteuse de la mission. Chaque image transmise consomme du temps de passage au-dessus d'une station sol (quelques minutes par passage, quelques passages par jour), de l'énergie fournie par des panneaux solaires de petite surface et de la capacité de stockage à bord. Le satellite acquiert donc bien plus d'images qu'il ne peut en envoyer, et une transmission systématique gaspille ce budget sur des scènes inutiles : nuages, océan, désert, zones urbaines ou zones sans cultures.
+
+Le modèle embarqué développé dans ce projet transforme ce problème en une décision prise à bord. Pour chaque scène acquise, le STM32H7 calcule un masque cultures/non-cultures, ce qui permet :
+\begin{itemize}
+\item \textbf{de trier les images} : seules les scènes contenant une fraction significative de cultures sont mises en file de transmission, les autres sont écartées ou conservées avec une faible priorité ;
+\item \textbf{de prioriser} : la fraction de cultures et la confiance du modèle servent de score pour ordonner la file de transmission lorsque la fenêtre de passage est limitée ;
+\item \textbf{de réduire le volume transmis} : au lieu de l'image complète, le satellite peut n'envoyer que le masque ou des statistiques par zone. Pour une scène de 80~km de fauchée à 39~m, soit environ $2050 \times 2050$ pixels, l'image RGB sur 8 bits occupe environ 12,6~Mo, alors que le masque binaire n'en occupe qu'environ 0,5~Mo (1 bit par pixel, avant toute compression), soit un rapport d'environ 24 ; un simple résumé (fraction de cultures, coordonnées) ne pèse que quelques octets.
+\end{itemize}
+Ainsi, le même budget de liaison descendante permet de rapporter davantage d'information agricole utile, plus rapidement, sur la zone d'intérêt (le Gharb). C'est cette valeur ajoutée opérationnelle qui justifie l'effort de faire tenir un modèle de segmentation précis dans moins d'un million de paramètres sur un microcontrôleur sans GPU.
+
 \section{Principe de la télédétection optique}
 Un capteur optique passif ne mesure pas directement une classe d'occupation du sol, mais une luminance résultant de l'interaction du rayonnement solaire avec la surface, l'atmosphère, l'optique et le détecteur (figure~\ref{fig:eo}). En première approximation, la luminance reçue s'écrit :
 \begin{equation}
@@ -590,6 +601,9 @@ Ce projet visait à déterminer quelle part de la connaissance d'un grand modèl
 
 \paragraph{Synthèse des contributions.}
 Nous avons construit un jeu de données mondial de segmentation des cultures, aligné géométriquement et découpé par site (684 images, 229 sites). Nous avons adapté le modèle de fondation Prithvi-EO-2.0, qui atteint 76,4~\% d'IoU culture en validation, et mesuré une sensibilité de 11,9 points au retrait du NIR, quantifiant ainsi l'écart d'information entre le sol et l'orbite. Nous avons produit 580 cartes de probabilités réalignées pour la distillation et entraîné deux élèves de moins d'un million de paramètres, dont la distillation améliore l'IoU culture d'environ 10 points (70~\% pour le Mobile U-Net, 73~\% pour le SegFormer). La réponse à la problématique est donc nette : le NIR porte une part mesurable de l'information, que la distillation compense en grande partie par des indices spatiaux et colorimétriques visibles, les élèves retrouvant 92 à 96~\% de l'IoU culture de l'enseignant.
+
+\paragraph{Apport pour la mission.}
+Au-delà des métriques, l'intérêt du projet est opérationnel : la transmission d'images étant la ressource la plus coûteuse d'un nanosatellite, un modèle capable de détecter les cultures à bord permet de choisir quelles images envoyer, de les prioriser et, si besoin, de ne transmettre qu'un masque environ 24 fois plus léger que l'image RGB, voire un simple résumé. Le satellite rapporte ainsi plus d'information agricole utile avec le même budget de liaison descendante.
 
 \paragraph{Limites du travail.}
 Les élèves ont été évalués sur des images Landsat propres, et non sur des images Gecko réelles. L'ablation du NIR mesure la sensibilité d'un modèle existant, et non celle d'un modèle réentraîné en RGB. La saturation observée dans le NIR des tuiles de l'enseignant appelle un audit radiométrique. Enfin, l'écart de domaine entre la réflectance de surface Landsat et les comptes numériques bruts de Gecko n'est pas encore modélisé de façon calibrée.
